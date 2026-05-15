@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Générateur UTM Domofen v2 — Multi-canal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: #f4f6fa;
+    color: #1b2433;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    background: #1f3864;
+    color: #fff;
+    padding: 24px 28px;
+    border-radius: 12px 12px 0 0;
+  }
+  header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  header p { font-size: 13px; opacity: 0.85; }
+  .container {
+    background: #fff;
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+
+  /* Channel selector */
+  .channels {
+    padding: 22px 28px 12px 28px;
+    border-bottom: 1px solid #e6ebf3;
+    background: #fafbfd;
+  }
+  .channels-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b7689;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  .channels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .channel-pill {
+    padding: 12px 14px;
+    background: #fff;
+    border: 1.5px solid #d4dce8;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1b2433;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .channel-pill:hover { border-color: #2e74b5; background: #f4f8fc; }
+  .channel-pill.active {
+    background: #1f3864;
+    color: #fff;
+    border-color: #1f3864;
+  }
+  .channel-pill .ico { font-size: 17px; line-height: 1; }
+  .channel-pill .lbl { flex: 1; }
+
+  /* Main layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 0;
+  }
+  .form-side { padding: 28px; border-right: 1px solid #e6ebf3; }
+  .output-side { padding: 28px; background: #fafbfd; }
+
+  fieldset { border: none; margin-bottom: 20px; }
+  legend {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b7689;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1b2433;
+    margin-bottom: 6px;
+  }
+  label .hint { font-weight: 400; color: #6b7689; font-size: 12px; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #d4dce8;
+    border-radius: 6px;
+    background: #fff;
+    color: #1b2433;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: #2e74b5;
+    box-shadow: 0 0 0 3px rgba(46, 116, 181, 0.12);
+  }
+  .locked {
+    background: #f0f3f8;
+    color: #6b7689;
+    cursor: not-allowed;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .field-group { margin-top: 14px; }
+
+  .prefix-input {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #d4dce8;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .prefix-input:focus-within { border-color: #2e74b5; box-shadow: 0 0 0 3px rgba(46, 116, 181, 0.12); }
+  .prefix-input .prefix {
+    background: #eef2f8;
+    color: #2e74b5;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'SF Mono', Monaco, Consolas, monospace;
+    border-right: 1px solid #d4dce8;
+  }
+  .prefix-input input {
+    border: none;
+    border-radius: 0;
+    flex: 1;
+  }
+  .prefix-input input:focus { box-shadow: none; }
+
+  .quick-urls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .quick-urls button {
+    font-size: 12px;
+    padding: 5px 10px;
+    background: #eef2f8;
+    border: 1px solid #d4dce8;
+    border-radius: 4px;
+    color: #2e74b5;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .quick-urls button:hover {
+    background: #2e74b5;
+    color: #fff;
+    border-color: #2e74b5;
+  }
+
+  .url-output {
+    background: #fff;
+    border: 2px solid #2e74b5;
+    border-radius: 8px;
+    padding: 14px;
+    word-break: break-all;
+    font-family: 'SF Mono', Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: #1f3864;
+    line-height: 1.55;
+    margin-bottom: 12px;
+    min-height: 70px;
+  }
+
+  .actions { display: flex; gap: 8px; margin-bottom: 22px; }
+  .btn {
+    flex: 1;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: #1f3864; color: #fff; }
+  .btn-primary:hover { background: #142850; }
+  .btn-secondary { background: #fff; color: #1f3864; border: 1px solid #1f3864; }
+  .btn-secondary:hover { background: #eef2f8; }
+
+  .qr-section {
+    background: #fff;
+    border: 1px solid #e6ebf3;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .qr-section h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7689;
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  #qrcode {
+    display: inline-block;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #e6ebf3;
+    border-radius: 6px;
+  }
+  #qrcode img, #qrcode canvas { display: block; }
+  .qr-actions { margin-top: 14px; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f3864;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .notice {
+    background: #fff8e1;
+    border-left: 3px solid #f0b400;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #6b5500;
+  }
+  .notice strong { color: #443c00; }
+
+  .memo {
+    background: #f4f8fc;
+    border-left: 3px solid #2e74b5;
+    padding: 12px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #2e4a6b;
+  }
+  .memo h4 {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f3864;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .memo ul { margin: 0 0 0 16px; }
+  .memo li { margin-bottom: 3px; line-height: 1.45; }
+  .memo code {
+    background: #fff;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    color: #1f3864;
+  }
+
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Générateur UTM Domofen — v2 multi-canal</h1>
+    <p>Print, SEA, Lemlist, Nurturing, Newsletter, Social, Partenariat — nomenclature unifiée et conforme</p>
+  </header>
+
+  <div class="container">
+
+    <!-- CHANNEL SELECTOR -->
+    <div class="channels">
+      <div class="channels-label">1. Quel canal ?</div>
+      <div class="channels-grid" id="channelsGrid"></div>
+    </div>
+
+    <div class="layout">
+
+      <!-- FORM -->
+      <div class="form-side">
+
+        <fieldset>
+          <legend>2. Page de destination</legend>
+          <label>URL de la landing <span class="hint">— sans paramètres</span></label>
+          <input type="text" id="baseUrl" value="https://www.domofen.ch/" placeholder="https://www.domofen.ch/...">
+          <div class="quick-urls" id="quickUrls"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Paramètres UTM</legend>
+
+          <label>utm_source <span class="hint" id="sourceHint">— d'où vient le clic</span></label>
+          <div id="sourceDropdownWrap">
+            <select id="utmSource">
+              <option value="">— Sélectionner —</option>
+            </select>
+          </div>
+          <div id="sourceCustomWrap" class="field-group hide">
+            <div class="prefix-input">
+              <span class="prefix" id="sourcePrefix"></span>
+              <input type="text" id="utmSourceCustom" placeholder="">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>utm_medium <span class="hint" id="mediumHint">— verrouillé selon le canal</span></label>
+            <input type="text" id="utmMedium" class="locked" readonly>
+          </div>
+
+          <div class="field-group">
+            <label>utm_campaign <span class="hint">— date <code>AAAAMM</code> + nom de l'initiative</span></label>
+            <div class="row">
+              <select id="utmCampaignYear" style="max-width: 110px;"></select>
+              <select id="utmCampaignMonth" style="max-width: 130px;"></select>
+              <input type="text" id="utmCampaignName" placeholder="ex: lancement_gamme_premium" style="flex: 1.6;">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>utm_content <span class="hint" id="contentHint">— optionnel</span></label>
+            <input type="text" id="utmContent" placeholder="">
+          </div>
+        </fieldset>
+
+        <div class="memo" id="memo"></div>
+
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="output-side">
+
+        <fieldset style="margin-bottom: 14px;">
+          <legend>URL générée</legend>
+          <div class="url-output" id="urlOutput">— Configure le canal et les paramètres à gauche —</div>
+          <div class="actions">
+            <button class="btn btn-primary" id="copyBtn">📋 Copier l'URL</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Réinitialiser</button>
+          </div>
+        </fieldset>
+
+        <div class="qr-section hide" id="qrSection">
+          <h3>QR Code généré</h3>
+          <div id="qrcode"></div>
+          <div class="qr-actions">
+            <button class="btn btn-primary" id="downloadBtn" style="flex: 0 0 auto; padding: 10px 20px;">⬇️ Télécharger PNG</button>
+          </div>
+        </div>
+
+        <div class="notice hide" id="qrNotice">
+          <strong>💡 Avant impression :</strong> pour un QR plus net sur papier glacé, raccourcis d'abord l'URL (Bitly, TinyURL ou un domaine custom Domofen) puis regénère le QR.
+        </div>
+
+        <div class="memo" style="margin-top: 14px;">
+          <h4>🎯 Règle d'or</h4>
+          <ul>
+            <li><strong>utm_campaign reste identique sur tous les canaux</strong> qui déclinent la même initiative business. C'est ça qui permet d'agréger automatiquement le ROI total dans HubSpot Campaigns.</li>
+            <li>Format : <code>AAAAMM_nom_initiative</code> — ex : <code>202606_lancement_gamme_premium</code></li>
+            <li>N'oublie pas de créer la Campagne HubSpot avec EXACTEMENT le même nom avant de publier.</li>
+          </ul>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast">URL copiée ✓</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ===== NOMENCLATURE DOMOFEN (modifiable ici) =====
+
+const CHANNELS = {
+  print_qr: {
+    label: 'Print / QR Code',
+    icon: '🖨️',
+    medium: 'qr_code',
+    sources: [
+      { value: 'plaquette_b2b', label: 'Plaquette B2B (partenaires)' },
+      { value: 'brochure_particulier', label: 'Brochure particulier' },
+      { value: 'catalogue_portes', label: 'Catalogue portes' },
+      { value: 'catalogue_fenetres', label: 'Catalogue fenêtres' },
+      { value: 'flyer_salon', label: 'Flyer salon' },
+      { value: 'kakemono_salon', label: 'Kakémono / roll-up' },
+      { value: 'affiche_showroom', label: 'Affiche showroom' },
+      { value: 'carte_visite', label: 'Carte de visite' },
+      { value: 'encart_presse', label: 'Encart presse Suisse' },
+    ],
+    sourceHint: '— type de support print physique',
+    customAllowed: false,
+    contentHint: '— variante ou position du QR (optionnel)',
+    contentPlaceholder: 'ex: cover, back, page3_cta, v1, v2',
+    showQR: true,
+    memo: {
+      title: 'Print / QR Code — rappel',
+      points: [
+        '<code>utm_medium = qr_code</code> est verrouillé pour tout scan papier',
+        '<code>utm_content</code> n\'a d\'intérêt que si plusieurs QR coexistent sur un même support',
+        'Raccourcir l\'URL avant la génération QR pour la lisibilité d\'impression',
+      ]
+    }
+  },
+
+  email_lemlist: {
+    label: 'Cold email (Lemlist)',
+    icon: '🎯',
+    medium: 'email',
+    sources: [
+      { value: 'lemlist_architecte', label: 'Architectes' },
+      { value: 'lemlist_agence_immo', label: 'Agences immobilières' },
+      { value: 'lemlist_syndic', label: 'Syndics' },
+      { value: 'lemlist_promoteur', label: 'Promoteurs' },
+      { value: 'lemlist_artisan', label: 'Artisans / installateurs' },
+      { value: 'lemlist_notaire', label: 'Notaires' },
+    ],
+    sourceHint: '— persona ciblée par la séquence Lemlist',
+    customAllowed: true,
+    customPrefix: 'lemlist_',
+    customPlaceholder: 'nouvelle_persona',
+    contentHint: '— étape de la séquence ou variante A/B (optionnel)',
+    contentPlaceholder: 'ex: step1, step2, relance3, v_curiosite',
+    showQR: false,
+    memo: {
+      title: 'Cold email Lemlist — rappel',
+      points: [
+        '<code>utm_medium = email</code> (standard GA4 universel)',
+        '<code>utm_source</code> = <code>lemlist_</code> + persona ciblée (préfixe lemlist obligatoire)',
+        '<code>utm_content</code> sert à comparer perf des étapes de séquence ou variantes',
+      ]
+    }
+  },
+
+  email_nurturing: {
+    label: 'Nurturing (HubSpot)',
+    icon: '🌱',
+    medium: 'email',
+    sources: [
+      { value: 'nurturing_b2c_new_leads', label: 'B2C — Nouveaux leads' },
+      { value: 'nurturing_b2c_inactive', label: 'B2C — Leads inactifs' },
+      { value: 'nurturing_partenaires_inactifs', label: 'Partenaires inactifs' },
+      { value: 'nurturing_post_devis', label: 'Post-devis' },
+      { value: 'nurturing_post_telechargement', label: 'Post-téléchargement catalogue' },
+    ],
+    sourceHint: '— segment ciblé par le workflow nurturing',
+    customAllowed: true,
+    customPrefix: 'nurturing_',
+    customPlaceholder: 'nouveau_segment',
+    contentHint: '— étape dans la séquence (optionnel)',
+    contentPlaceholder: 'ex: jour1, jour7, jour14, cta_devis',
+    showQR: false,
+    memo: {
+      title: 'Nurturing HubSpot — rappel',
+      points: [
+        '<code>utm_medium = email</code> (standard GA4 universel)',
+        '<code>utm_source</code> = <code>nurturing_</code> + segment ciblé',
+        'Permet de séparer la perf nurturing des newsletters et du cold email',
+      ]
+    }
+  },
+
+  email_newsletter: {
+    label: 'Newsletter (HubSpot)',
+    icon: '📧',
+    medium: 'email',
+    sources: [
+      { value: 'newsletter_propre', label: 'Newsletter Domofen propre' },
+      { value: 'newsletter_partenaires', label: 'Newsletter partenaires pros' },
+      { value: 'newsletter_proprietaires', label: 'Newsletter propriétaires' },
+    ],
+    sourceHint: '— type de newsletter / audience',
+    customAllowed: true,
+    customPrefix: 'newsletter_',
+    customPlaceholder: 'nouvelle_audience',
+    contentHint: '— position du lien dans la newsletter (optionnel)',
+    contentPlaceholder: 'ex: cta_header, cta_footer, article_lead',
+    showQR: false,
+    memo: {
+      title: 'Newsletter — rappel',
+      points: [
+        '<code>utm_medium = email</code> (standard GA4 universel)',
+        '<code>utm_source</code> = <code>newsletter_</code> + audience visée',
+        '<code>utm_content</code> utile pour A/B tester position du CTA',
+      ]
+    }
+  },
+
+  email_signature: {
+    label: 'Signature email',
+    icon: '✍️',
+    medium: 'email',
+    sources: [
+      { value: 'signature_growth', label: 'Growth (Maxime)' },
+      { value: 'signature_sales_pro', label: 'Sales — B2B / Pro' },
+      { value: 'signature_sales_particulier', label: 'Sales — Particuliers' },
+      { value: 'signature_sav', label: 'SAV / Support' },
+      { value: 'signature_direction', label: 'Direction' },
+    ],
+    sourceHint: '— personne ou département émetteur de la signature',
+    customAllowed: true,
+    customPrefix: 'signature_',
+    customPlaceholder: 'prenom_ou_role',
+    contentHint: '— position ou variante du lien (optionnel)',
+    contentPlaceholder: 'ex: logo, lien_site, lien_devis, banner',
+    showQR: false,
+    memo: {
+      title: 'Signature email — rappel',
+      points: [
+        '<code>utm_medium = email</code> (standard GA4)',
+        '<code>utm_source</code> = <code>signature_</code> + personne ou rôle',
+        'Canal "always-on" ambiant : à distinguer de Lemlist / nurturing / newsletter qui sont ciblés et datés',
+        'Pour <code>utm_campaign</code>, libellé annuel type <code>brand_signature</code> avec date <code>AAAA01</code> (ex : <code>202601_brand_signature</code>), rafraîchi une fois par an',
+      ]
+    }
+  },
+
+  sea: {
+    label: 'SEA / Paid Search',
+    icon: '🔍',
+    medium: 'cpc',
+    sources: [
+      { value: 'google', label: 'Google Ads' },
+      { value: 'bing', label: 'Bing Ads' },
+    ],
+    sourceHint: '— moteur de recherche',
+    customAllowed: false,
+    contentHint: '— ad ID ou nom du groupe d\'annonce (optionnel)',
+    contentPlaceholder: 'ex: ad_12345 ou groupe_keyword_premium',
+    showQR: false,
+    memo: {
+      title: 'SEA / Paid Search — rappel',
+      points: [
+        '<code>utm_medium = cpc</code> (convention universelle GA4 pour le payant search)',
+        '<code>utm_source = google</code> ou <code>bing</code> en minuscules toujours',
+        'Penser à utiliser un template d\'URL final dans Google Ads pour automatiser',
+      ]
+    }
+  },
+
+  paid_social: {
+    label: 'Paid Social',
+    icon: '💸',
+    medium: 'paid_social',
+    sources: [
+      { value: 'meta', label: 'Meta Ads (FB / IG)' },
+      { value: 'linkedin', label: 'LinkedIn Ads' },
+      { value: 'tiktok', label: 'TikTok Ads' },
+    ],
+    sourceHint: '— plateforme publicitaire',
+    customAllowed: true,
+    customPrefix: '',
+    customPlaceholder: 'autre_plateforme',
+    contentHint: '— variante créa, audience, placement (optionnel)',
+    contentPlaceholder: 'ex: visuel_v1, audience_lookalike, placement_feed',
+    showQR: false,
+    memo: {
+      title: 'Paid Social — rappel',
+      points: [
+        '<code>utm_medium = paid_social</code> pour distinguer du social organique',
+        '<code>utm_source</code> = plateforme (meta, linkedin, tiktok)',
+        '<code>utm_content</code> pour A/B test créa ou audiences',
+      ]
+    }
+  },
+
+  social_organic: {
+    label: 'Social organique',
+    icon: '📱',
+    medium: 'social',
+    sources: [
+      { value: 'linkedin', label: 'LinkedIn' },
+      { value: 'instagram', label: 'Instagram' },
+      { value: 'facebook', label: 'Facebook' },
+      { value: 'youtube', label: 'YouTube' },
+    ],
+    sourceHint: '— plateforme sociale',
+    customAllowed: true,
+    customPrefix: '',
+    customPlaceholder: 'autre_plateforme',
+    contentHint: '— format / placement du lien (optionnel)',
+    contentPlaceholder: 'ex: post_carousel, bio_link, story',
+    showQR: false,
+    memo: {
+      title: 'Social organique — rappel',
+      points: [
+        '<code>utm_medium = social</code> (standard GA4)',
+        '<code>utm_source</code> = plateforme en minuscules',
+        'Utile pour mesurer l\'impact des posts organiques en complément du paid',
+      ]
+    }
+  },
+
+  referral: {
+    label: 'Partenariat / Referral',
+    icon: '🤝',
+    medium: 'referral',
+    sources: [],
+    sourceHint: '— nom du partenaire ou site référent',
+    customAllowed: true,
+    customPrefix: '',
+    customPlaceholder: 'nom_partenaire',
+    contentHint: '— emplacement du lien chez le partenaire (optionnel)',
+    contentPlaceholder: 'ex: homepage_cta, blog_invite, signature_email',
+    showQR: false,
+    memo: {
+      title: 'Partenariat / Referral — rappel',
+      points: [
+        '<code>utm_medium = referral</code> (standard GA4)',
+        '<code>utm_source</code> = nom du partenaire en snake_case',
+        'À transmettre directement au partenaire avec son nom déjà encodé',
+      ]
+    }
+  },
+};
+
+const QUICK_URLS = [
+  { label: 'Accueil', url: 'https://www.domofen.ch/' },
+  { label: 'Devis gratuit', url: 'https://www.domofen.ch/demande-de-devis-gratuit' },
+  { label: 'Devis pro', url: 'https://www.domofen.ch/demande-de-devis-pro' },
+  { label: 'Partenaire pro', url: 'https://www.domofen.ch/devenir-partenaire-pro' },
+  { label: 'Catalogue', url: 'https://www.domofen.ch/catalogue' },
+];
+
+const MOIS = [
+  { value: '01', label: 'Janvier' }, { value: '02', label: 'Février' },
+  { value: '03', label: 'Mars' }, { value: '04', label: 'Avril' },
+  { value: '05', label: 'Mai' }, { value: '06', label: 'Juin' },
+  { value: '07', label: 'Juillet' }, { value: '08', label: 'Août' },
+  { value: '09', label: 'Septembre' }, { value: '10', label: 'Octobre' },
+  { value: '11', label: 'Novembre' }, { value: '12', label: 'Décembre' },
+];
+
+// ===== ÉTAT =====
+
+let currentChannel = 'print_qr';
+let currentUrl = '';
+
+// ===== ÉLÉMENTS DOM =====
+
+const $ = id => document.getElementById(id);
+const channelsGridEl = $('channelsGrid');
+const baseUrlEl = $('baseUrl');
+const quickUrlsEl = $('quickUrls');
+const utmSourceEl = $('utmSource');
+const sourceDropdownWrapEl = $('sourceDropdownWrap');
+const sourceCustomWrapEl = $('sourceCustomWrap');
+const sourcePrefixEl = $('sourcePrefix');
+const utmSourceCustomEl = $('utmSourceCustom');
+const utmMediumEl = $('utmMedium');
+const utmCampaignNameEl = $('utmCampaignName');
+const utmCampaignMonthEl = $('utmCampaignMonth');
+const utmCampaignYearEl = $('utmCampaignYear');
+const utmContentEl = $('utmContent');
+const sourceHintEl = $('sourceHint');
+const contentHintEl = $('contentHint');
+const urlOutputEl = $('urlOutput');
+const qrSectionEl = $('qrSection');
+const qrNoticeEl = $('qrNotice');
+const memoEl = $('memo');
+
+// ===== INIT =====
+
+// Channel pills
+Object.entries(CHANNELS).forEach(([key, ch]) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'channel-pill';
+  btn.dataset.channel = key;
+  btn.innerHTML = `<span class="ico">${ch.icon}</span><span class="lbl">${ch.label}</span>`;
+  btn.addEventListener('click', () => selectChannel(key));
+  channelsGridEl.appendChild(btn);
+});
+
+// Quick URLs
+QUICK_URLS.forEach(q => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = q.label;
+  btn.addEventListener('click', () => { baseUrlEl.value = q.url; updateUrl(); });
+  quickUrlsEl.appendChild(btn);
+});
+
+// Mois & années
+MOIS.forEach(m => {
+  const opt = document.createElement('option');
+  opt.value = m.value; opt.textContent = m.label;
+  utmCampaignMonthEl.appendChild(opt);
+});
+const now = new Date();
+utmCampaignMonthEl.value = String(now.getMonth() + 1).padStart(2, '0');
+const currentYear = now.getFullYear();
+for (let y = currentYear - 1; y <= currentYear + 5; y++) {
+  const opt = document.createElement('option');
+  opt.value = String(y); opt.textContent = String(y);
+  utmCampaignYearEl.appendChild(opt);
+}
+utmCampaignYearEl.value = String(currentYear);
+
+// ===== Helpers =====
+
+function sanitize(str) {
+  if (!str) return '';
+  return str
+    .toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function buildCampaign() {
+  const name = sanitize(utmCampaignNameEl.value);
+  if (!name) return '';
+  return `${utmCampaignYearEl.value}${utmCampaignMonthEl.value}_${name}`;
+}
+
+function getSourceValue() {
+  const ch = CHANNELS[currentChannel];
+  if (ch.customAllowed && utmSourceEl.value === '__custom__') {
+    const custom = sanitize(utmSourceCustomEl.value);
+    if (!custom) return '';
+    return (ch.customPrefix || '') + custom;
+  }
+  return utmSourceEl.value;
+}
+
+// ===== Channel selection =====
+
+function selectChannel(key) {
+  currentChannel = key;
+  const ch = CHANNELS[key];
+
+  // Active pill
+  document.querySelectorAll('.channel-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.channel === key);
+  });
+
+  // Medium locked
+  utmMediumEl.value = ch.medium;
+
+  // Source dropdown
+  utmSourceEl.innerHTML = '<option value="">— Sélectionner —</option>';
+  ch.sources.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.value; opt.textContent = s.label;
+    utmSourceEl.appendChild(opt);
+  });
+  if (ch.customAllowed) {
+    const opt = document.createElement('option');
+    opt.value = '__custom__';
+    opt.textContent = ch.sources.length ? '✏️ Autre — saisir une nouvelle valeur' : '✏️ Saisir une valeur';
+    utmSourceEl.appendChild(opt);
+  }
+
+  // Hints & placeholders
+  sourceHintEl.textContent = ch.sourceHint;
+  contentHintEl.textContent = ch.contentHint;
+  utmContentEl.placeholder = ch.contentPlaceholder || '';
+  sourcePrefixEl.textContent = ch.customPrefix || '';
+  utmSourceCustomEl.placeholder = ch.customPlaceholder || '';
+
+  // Custom wrap hidden by default
+  sourceCustomWrapEl.classList.add('hide');
+
+  // QR section
+  qrSectionEl.classList.toggle('hide', !ch.showQR);
+  qrNoticeEl.classList.toggle('hide', !ch.showQR);
+
+  // Memo
+  memoEl.innerHTML = `
+    <h4>${ch.memo.title}</h4>
+    <ul>${ch.memo.points.map(p => `<li>${p}</li>`).join('')}</ul>
+  `;
+
+  // Reset values when switching channel
+  utmSourceEl.value = '';
+  utmSourceCustomEl.value = '';
+  utmContentEl.value = '';
+
+  updateUrl();
+}
+
+// ===== URL building =====
+
+function updateUrl() {
+  const ch = CHANNELS[currentChannel];
+  const base = baseUrlEl.value.trim().split('?')[0];
+  const source = getSourceValue();
+  const medium = ch.medium;
+  const campaign = buildCampaign();
+  const content = sanitize(utmContentEl.value);
+
+  if (!base || !source || !campaign) {
+    urlOutputEl.textContent = '— Renseigne au minimum URL + source + nom de campagne —';
+    currentUrl = '';
+    if (ch.showQR) renderQR('');
+    return;
+  }
+
+  const params = new URLSearchParams();
+  params.set('utm_source', source);
+  params.set('utm_medium', medium);
+  params.set('utm_campaign', campaign);
+  if (content) params.set('utm_content', content);
+
+  currentUrl = `${base}${base.includes('?') ? '&' : '?'}${params.toString()}`;
+  urlOutputEl.textContent = currentUrl;
+  if (ch.showQR) renderQR(currentUrl);
+}
+
+function renderQR(text) {
+  const container = $('qrcode');
+  container.innerHTML = '';
+  if (!text) return;
+  new QRCode(container, {
+    text: text, width: 220, height: 220,
+    colorDark: '#1f3864', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+}
+
+// ===== Events =====
+
+utmSourceEl.addEventListener('change', () => {
+  const isCustom = utmSourceEl.value === '__custom__';
+  sourceCustomWrapEl.classList.toggle('hide', !isCustom);
+  if (isCustom) utmSourceCustomEl.focus();
+  updateUrl();
+});
+
+[baseUrlEl, utmSourceCustomEl, utmCampaignNameEl, utmCampaignMonthEl, utmCampaignYearEl, utmContentEl]
+  .forEach(el => el.addEventListener('input', updateUrl));
+[utmCampaignMonthEl, utmCampaignYearEl].forEach(el => el.addEventListener('change', updateUrl));
+
+$('copyBtn').addEventListener('click', () => {
+  if (!currentUrl) return;
+  navigator.clipboard.writeText(currentUrl).then(() => {
+    const t = $('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  });
+});
+
+$('resetBtn').addEventListener('click', () => {
+  baseUrlEl.value = 'https://www.domofen.ch/';
+  utmSourceEl.value = '';
+  utmSourceCustomEl.value = '';
+  sourceCustomWrapEl.classList.add('hide');
+  utmCampaignNameEl.value = '';
+  utmContentEl.value = '';
+  utmCampaignMonthEl.value = String(new Date().getMonth() + 1).padStart(2, '0');
+  utmCampaignYearEl.value = String(new Date().getFullYear());
+  updateUrl();
+});
+
+$('downloadBtn').addEventListener('click', () => {
+  if (!currentUrl) { alert('Génère d\'abord une URL en remplissant les champs.'); return; }
+  const container = $('qrcode');
+  const img = container.querySelector('img') || container.querySelector('canvas');
+  if (!img) return;
+  const source = (getSourceValue() || 'qr').replace(/\W/g, '_');
+  const campaign = buildCampaign() || 'campaign';
+  const filename = `domofen_qr_${source}_${campaign}.png`;
+  const a = document.createElement('a');
+  a.href = img.tagName === 'CANVAS' ? img.toDataURL('image/png') : img.src;
+  a.download = filename;
+  a.click();
+});
+
+// ===== Boot =====
+selectChannel('print_qr');
+</script>
+</body>
+</html>
