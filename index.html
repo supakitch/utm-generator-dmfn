@@ -285,6 +285,37 @@
   }
 
   .hide { display: none; }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    background: #f4f8fc;
+    border-radius: 6px;
+    border: 1px solid #e6ebf3;
+  }
+  .checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #2e74b5;
+    margin: 0;
+  }
+  .checkbox-label {
+    font-size: 12.5px;
+    color: #2e4a6b;
+    font-weight: 500;
+    margin: 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .locked-select {
+    background: #f0f3f8 !important;
+    color: #9aa5b8 !important;
+    cursor: not-allowed !important;
+  }
 </style>
 </head>
 <body>
@@ -337,7 +368,11 @@
           </div>
 
           <div class="field-group">
-            <label>utm_campaign <span class="hint">— date <code>AAAAMM</code> + nom de l'initiative</span></label>
+            <label>utm_campaign <span class="hint" id="campaignHint">— date <code>AAAAMM</code> + nom de l'initiative</span></label>
+            <div class="checkbox-row">
+              <input type="checkbox" id="filRougeCheck">
+              <label for="filRougeCheck" class="checkbox-label">Campagne fil rouge — always-on (omet la date)</label>
+            </div>
             <div class="row">
               <select id="utmCampaignYear" style="max-width: 110px;"></select>
               <select id="utmCampaignMonth" style="max-width: 130px;"></select>
@@ -519,6 +554,7 @@ const CHANNELS = {
     label: 'Signature email',
     icon: '✍️',
     medium: 'email',
+    dateInCampaign: false,
     sources: [
       { value: 'signature_growth', label: 'Growth (Maxime)' },
       { value: 'signature_sales_pro', label: 'Sales — B2B / Pro' },
@@ -539,7 +575,7 @@ const CHANNELS = {
         '<code>utm_medium = email</code> (standard GA4)',
         '<code>utm_source</code> = <code>signature_</code> + personne ou rôle',
         'Canal "always-on" ambiant : à distinguer de Lemlist / nurturing / newsletter qui sont ciblés et datés',
-        'Pour <code>utm_campaign</code>, libellé annuel type <code>brand_signature</code> avec date <code>AAAA01</code> (ex : <code>202601_brand_signature</code>), rafraîchi une fois par an',
+        'Fil rouge activé par défaut → <code>utm_campaign</code> sans date (ex: <code>brand_signature</code>). Décoche la case si tu veux marquer une refonte annuelle.',
       ]
     }
   },
@@ -548,6 +584,7 @@ const CHANNELS = {
     label: 'SEA / Paid Search',
     icon: '🔍',
     medium: 'cpc',
+    dateInCampaign: false,
     sources: [
       { value: 'google', label: 'Google Ads' },
       { value: 'bing', label: 'Bing Ads' },
@@ -571,6 +608,7 @@ const CHANNELS = {
     label: 'Paid Social',
     icon: '💸',
     medium: 'paid_social',
+    dateInCampaign: false,
     sources: [
       { value: 'meta', label: 'Meta Ads (FB / IG)' },
       { value: 'linkedin', label: 'LinkedIn Ads' },
@@ -597,6 +635,7 @@ const CHANNELS = {
     label: 'Social organique',
     icon: '📱',
     medium: 'social',
+    dateInCampaign: false,
     sources: [
       { value: 'linkedin', label: 'LinkedIn' },
       { value: 'instagram', label: 'Instagram' },
@@ -624,6 +663,7 @@ const CHANNELS = {
     label: 'Partenariat / Referral',
     icon: '🤝',
     medium: 'referral',
+    dateInCampaign: false,
     sources: [],
     sourceHint: '— nom du partenaire ou site référent',
     customAllowed: true,
@@ -683,6 +723,8 @@ const utmCampaignYearEl = $('utmCampaignYear');
 const utmContentEl = $('utmContent');
 const sourceHintEl = $('sourceHint');
 const contentHintEl = $('contentHint');
+const campaignHintEl = $('campaignHint');
+const filRougeCheckEl = $('filRougeCheck');
 const urlOutputEl = $('urlOutput');
 const qrSectionEl = $('qrSection');
 const qrNoticeEl = $('qrNotice');
@@ -741,7 +783,22 @@ function sanitize(str) {
 function buildCampaign() {
   const name = sanitize(utmCampaignNameEl.value);
   if (!name) return '';
+  if (filRougeCheckEl.checked) return name;
   return `${utmCampaignYearEl.value}${utmCampaignMonthEl.value}_${name}`;
+}
+
+function updateDateUIState() {
+  const isFilRouge = filRougeCheckEl.checked;
+  utmCampaignYearEl.disabled = isFilRouge;
+  utmCampaignMonthEl.disabled = isFilRouge;
+  utmCampaignYearEl.classList.toggle('locked-select', isFilRouge);
+  utmCampaignMonthEl.classList.toggle('locked-select', isFilRouge);
+  utmCampaignNameEl.placeholder = isFilRouge
+    ? 'ex: fenetres_pvc_suisse (nom seul, sans date)'
+    : 'ex: lancement_gamme_premium';
+  campaignHintEl.innerHTML = isFilRouge
+    ? '— nom de l\'initiative seul (fil rouge)'
+    : '— date <code>AAAAMM</code> + nom de l\'initiative';
 }
 
 function getSourceValue() {
@@ -807,6 +864,10 @@ function selectChannel(key) {
   utmSourceCustomEl.value = '';
   utmContentEl.value = '';
 
+  // Default fil rouge state based on channel
+  filRougeCheckEl.checked = ch.dateInCampaign === false;
+  updateDateUIState();
+
   updateUrl();
 }
 
@@ -862,6 +923,11 @@ utmSourceEl.addEventListener('change', () => {
   .forEach(el => el.addEventListener('input', updateUrl));
 [utmCampaignMonthEl, utmCampaignYearEl].forEach(el => el.addEventListener('change', updateUrl));
 
+filRougeCheckEl.addEventListener('change', () => {
+  updateDateUIState();
+  updateUrl();
+});
+
 $('copyBtn').addEventListener('click', () => {
   if (!currentUrl) return;
   navigator.clipboard.writeText(currentUrl).then(() => {
@@ -880,6 +946,8 @@ $('resetBtn').addEventListener('click', () => {
   utmContentEl.value = '';
   utmCampaignMonthEl.value = String(new Date().getMonth() + 1).padStart(2, '0');
   utmCampaignYearEl.value = String(new Date().getFullYear());
+  filRougeCheckEl.checked = CHANNELS[currentChannel].dateInCampaign === false;
+  updateDateUIState();
   updateUrl();
 });
 
